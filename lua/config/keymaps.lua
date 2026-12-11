@@ -114,3 +114,19 @@ vim.keymap.set("n", "<leader>f/", function()
     },
   })
 end, { desc = "Grep in Folder" })
+
+if vim.fn.has("nvim-0.13") == 1 then
+  local multicursor_ns = vim.api.nvim_create_namespace("nvim.multicursor")
+  local clear_cursors = ("<Cmd>lua vim.api.nvim_buf_clear_namespace(0, %d, 0, -1)<CR>"):format(multicursor_ns)
+
+  for _, mode in ipairs({ "n", "x", "i", "s" }) do
+    local previous_escape = vim.fn.maparg("<Esc>", mode, false, true).callback
+    vim.keymap.set(mode, "<Esc>", function()
+      local escape = previous_escape and previous_escape() or "<Esc>"
+      if #vim.api.nvim_buf_get_extmarks(0, multicursor_ns, 0, -1, { limit = 1 }) > 0 then
+        return escape .. clear_cursors
+      end
+      return escape
+    end, { expr = true, desc = "Escape and clear multicursors" })
+  end
+end
